@@ -367,6 +367,15 @@ func (cp *contextProvider) GenerateResources(namespace string, dataList []map[st
 				cp.generatedResources = append(cp.generatedResources, generatedRes)
 				continue
 			}
+			// Background re-evaluation (synchronize, generateExisting, the
+			// periodic policy resync) renders the same content again for every
+			// unchanged trigger. Writing it would be a no-op UPDATE, and one that
+			// can still fail with a conflict when another controller writes the
+			// object (its status, say) between the GET above and the UPDATE.
+			if downstreamUpToDate(item, existing) {
+				cp.generatedResources = append(cp.generatedResources, existing)
+				continue
+			}
 			// Update the downstream resource in place with the newly rendered
 			// content so trigger updates are propagated without deleting and
 			// recreating it. The UPDATE API requires UID and resourceVersion to
